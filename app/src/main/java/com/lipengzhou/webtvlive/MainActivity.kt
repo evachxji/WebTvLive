@@ -1,6 +1,7 @@
 package com.lipengzhou.webtvlive
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -32,6 +33,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var playbackController: PlaybackController
+    private var pendingRemoteCommand: RemoteControlContract.Command? = null
     private var updateController: AppUpdateController? = null
     // 返回键两次退出
     private var lastBackPressedTime = 0L
@@ -71,6 +73,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val activityStartedAt = SystemClock.elapsedRealtime()
         super.onCreate(savedInstanceState)
+        RemoteControlService.start(this)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         touchController = PlaybackTouchController(
@@ -143,8 +146,42 @@ class MainActivity : AppCompatActivity() {
             binding = binding,
             videoEnhancement = { settingsController.videoEnhancement },
             onPlaybackStarted = { updateController?.startAutomaticCheck() },
+            onRemotePlaybackReady = ::handleRemotePlaybackReady,
+            onRemotePlaybackFailed = ::handleRemotePlaybackFailed,
         )
-        playbackController.start(activityStartedAt)
+        RemoteControlContract.fromIntent(intent)?.let(::trackRemoteCommand)
+        playbackController.start(activityStartedAt, pendingRemoteCommand?.channelIndex)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val command = RemoteControlContract.fromIntent(intent) ?: return
+        trackRemoteCommand(command)
+        channelMenuController.close()
+        settingsController.close()
+        playbackController.selectChannel(command.channelIndex, forceReload = true)
+    }
+
+    private fun trackRemoteCommand(command: RemoteControlContract.Command) {
+        if (RemoteControlRepository.session.status(command.commandId) == null) {
+            RemoteControlRepository.session.accept(command.commandId, command.channelId)
+        }
+        pendingRemoteCommand = command
+    }
+
+    private fun handleRemotePlaybackReady(channelIndex: Int) {
+        val command = pendingRemoteCommand ?: return
+        val channel = TvCatalog.flatChannels[channelIndex]
+        val actualChannelId = channel.remoteId ?: return
+        RemoteControlRepository.session.complete(command.commandId, actualChannelId)
+        pendingRemoteCommand = null
+    }
+
+    private fun handleRemotePlaybackFailed(error: String) {
+        val command = pendingRemoteCommand ?: return
+        RemoteControlRepository.session.fail(command.commandId, error)
+        pendingRemoteCommand = null
     }
 
     // region 全屏 / 常亮

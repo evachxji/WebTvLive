@@ -22,7 +22,8 @@
   - `PlaybackCoordinator.kt`：换台/超时/重试/回退状态机（纯逻辑，注入时钟）。
   - `ChannelMenuController.kt` / `SettingsPanelController.kt` / `PlaybackTouchController.kt` / `AppUpdateController.kt`：频道菜单+节目单、右侧设置、触屏覆盖层、更新安装。
   - `PanelCoordinator.kt` / `TouchGestureInterpreter.kt` / `UpdateCheckCoordinator.kt`：可单测的纯状态/判定。
-  - `TvCatalog.kt`：内置频道目录；`Channel.siteName` **必须与央视频页面频道名完全一致**。
+  - `TvCatalog.kt`：内置频道目录；`Channel.siteName` **必须与央视频页面频道名完全一致**，`remoteId` 是 auto-play 共用的稳定 CCTV 标识。
+  - `RemoteControlService.kt` / `RemoteControlHttpHandler.kt`：局域网前台服务与三个固定接口；`RemoteControlSession.kt` 只以真实播放事件更新指令结果，HTTP 202 不代表播放成功。
   - `TrustedWebContent.kt`：主框架导航 allowlist（安全边界，见下）。
 - `app/src/gecko/…/FlavorBrowserEngine.kt`、`WebTvLiveApplication.kt`：GeckoView 内核 + 进程级 `GeckoRuntime` 创建与 `warmUp()`。
 - `app/src/webview/…/FlavorBrowserEngine.kt`：系统 WebView 内核。

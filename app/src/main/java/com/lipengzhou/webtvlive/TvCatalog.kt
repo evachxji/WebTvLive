@@ -19,7 +19,13 @@ package com.lipengzhou.webtvlive
  * 目标频道，可以避免先初始化默认频道、再点击列表重建播放器；站内换台仍按 [siteName]
  * 点击频道项，因此即使官网调整 pid，也还有页面内选择作为兼容兜底。
  */
-data class Channel(val name: String, val siteName: String, val pid: String)
+data class Channel(
+    val name: String,
+    val siteName: String,
+    val pid: String,
+    /** 跨设备控制使用的稳定 ID；null 表示尚未开放局域网直达。 */
+    val remoteId: String? = null,
+)
 
 /** 一个分类：分类名 + 该分类下的频道列表。 */
 data class Category(val name: String, val channels: List<Channel>)
@@ -32,24 +38,24 @@ object TvCatalog {
         Category(
             name = "CCTV",
             channels = listOf(
-                Channel("CCTV-1 综合", "CCTV1", "600001859"),
-                Channel("CCTV-2 财经", "CCTV2", "600001800"),
-                Channel("CCTV-3 综艺", "CCTV3", "600001801"),
-                Channel("CCTV-4 中文国际", "CCTV4", "600001814"),
-                Channel("CCTV-5 体育", "CCTV5", "600001818"),
-                Channel("CCTV-5+ 体育赛事", "CCTV5+", "600001817"),
-                Channel("CCTV-6 电影", "CCTV6", "600108442"),
-                Channel("CCTV-7 国防军事", "CCTV7", "600004092"),
-                Channel("CCTV-8 电视剧", "CCTV8", "600001803"),
-                Channel("CCTV-9 纪录", "CCTV9", "600004078"),
-                Channel("CCTV-10 科教", "CCTV10", "600001805"),
-                Channel("CCTV-11 戏曲", "CCTV11", "600001806"),
-                Channel("CCTV-12 社会与法", "CCTV12", "600001807"),
-                Channel("CCTV-13 新闻", "CCTV13", "600001811"),
-                Channel("CCTV-14 少儿", "CCTV14", "600001809"),
-                Channel("CCTV-15 音乐", "CCTV15", "600001815"),
-                Channel("CCTV-16 奥林匹克", "CCTV16-HD", "600098637"),
-                Channel("CCTV-17 农业农村", "CCTV17", "600001810"),
+                Channel("CCTV-1 综合", "CCTV1", "600001859", "cctv1"),
+                Channel("CCTV-2 财经", "CCTV2", "600001800", "cctv2"),
+                Channel("CCTV-3 综艺", "CCTV3", "600001801", "cctv3"),
+                Channel("CCTV-4 中文国际", "CCTV4", "600001814", "cctv4"),
+                Channel("CCTV-5 体育", "CCTV5", "600001818", "cctv5"),
+                Channel("CCTV-5+ 体育赛事", "CCTV5+", "600001817", "cctv5plus"),
+                Channel("CCTV-6 电影", "CCTV6", "600108442", "cctv6"),
+                Channel("CCTV-7 国防军事", "CCTV7", "600004092", "cctv7"),
+                Channel("CCTV-8 电视剧", "CCTV8", "600001803", "cctv8"),
+                Channel("CCTV-9 纪录", "CCTV9", "600004078", "cctv9"),
+                Channel("CCTV-10 科教", "CCTV10", "600001805", "cctv10"),
+                Channel("CCTV-11 戏曲", "CCTV11", "600001806", "cctv11"),
+                Channel("CCTV-12 社会与法", "CCTV12", "600001807", "cctv12"),
+                Channel("CCTV-13 新闻", "CCTV13", "600001811", "cctv13"),
+                Channel("CCTV-14 少儿", "CCTV14", "600001809", "cctv14"),
+                Channel("CCTV-15 音乐", "CCTV15", "600001815", "cctv15"),
+                Channel("CCTV-16 奥林匹克", "CCTV16-HD", "600098637", "cctv16"),
+                Channel("CCTV-17 农业农村", "CCTV17", "600001810", "cctv17"),
             ),
         ),
         Category(
@@ -98,9 +104,17 @@ object TvCatalog {
     /** 央视频公开频道页：让官网在第一次初始化播放器时就选择目标频道。 */
     fun pageUrl(channel: Channel): String = "$YANGSHIPIN_HOME_URL?pid=${channel.pid}"
 
+    /** 手机端可直达的 CCTV 频道，顺序与 auto-play 目录一致。 */
+    val remoteChannels: List<Channel>
+        get() = flatChannels.filter { it.remoteId != null }
+
     /** 按官网频道名查找拉平下标，供稳定频道兜底使用。 */
     fun indexOfSiteName(siteName: String): Int =
         flatChannels.indexOfFirst { it.siteName == siteName }
+
+    /** 未知、未开放频道返回 -1，调用方不得把它当成默认频道。 */
+    fun indexOfRemoteId(remoteId: String): Int =
+        flatChannels.indexOfFirst { it.remoteId == remoteId }
 
     /** 把「分类下标 + 分类内频道下标」换算成一维下标。 */
     fun flatIndexOf(categoryIndex: Int, channelIndex: Int): Int {

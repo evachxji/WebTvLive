@@ -22,6 +22,7 @@ class SettingsPanelController(
         VIDEO_ENHANCEMENT(R.string.setting_video_enhancement),
         CHANNEL_SWITCH_REVERSE(R.string.setting_channel_switch_reverse),
         CHECK_UPDATE(R.string.setting_check_update),
+        REMOTE_CONTROL(R.string.setting_remote_control),
         ABOUT(R.string.setting_about),
     }
 
@@ -169,15 +170,18 @@ class SettingsPanelController(
                 labels = listOf(activity.getString(R.string.setting_check_update_now)),
                 selectedIndex = 0,
             )
-            Item.ABOUT -> {
-                panelCoordinator.focusSettingsColumn(PanelCoordinator.SettingsColumn.CATEGORY)
-                binding.settingsValueList.visibility = View.GONE
-                binding.settingsAboutText.text = aboutText()
-                binding.settingsAboutText.visibility = View.VISIBLE
-                valueAdapter.submit(emptyList(), keepIndex = 0)
-                syncColumnActive()
-            }
+            Item.REMOTE_CONTROL -> showInfo(remoteControlText())
+            Item.ABOUT -> showInfo(aboutText())
         }
+    }
+
+    private fun showInfo(text: String) {
+        panelCoordinator.focusSettingsColumn(PanelCoordinator.SettingsColumn.CATEGORY)
+        binding.settingsValueList.visibility = View.GONE
+        binding.settingsAboutText.text = text
+        binding.settingsAboutText.visibility = View.VISIBLE
+        valueAdapter.submit(emptyList(), keepIndex = 0)
+        syncColumnActive()
     }
 
     private fun showSelectableValues(labels: List<String>, selectedIndex: Int) {
@@ -194,7 +198,7 @@ class SettingsPanelController(
             Item.VIDEO_ENHANCEMENT -> selectVideoEnhancement(position)
             Item.CHANNEL_SWITCH_REVERSE -> selectChannelSwitchReverse(position)
             Item.CHECK_UPDATE -> onManualUpdateCheck()
-            Item.ABOUT -> Unit
+            Item.REMOTE_CONTROL, Item.ABOUT -> Unit
         }
     }
 
@@ -223,6 +227,12 @@ class SettingsPanelController(
         activity.getString(R.string.setting_on) + if (channelSwitchReversed) "  ✓" else "",
     )
 
+    private fun remoteControlText(): String = listOf(
+        activity.getString(R.string.remote_control_port, RemoteControlContract.PORT),
+        activity.getString(R.string.remote_control_token, RemoteControlRepository.token(activity)),
+        activity.getString(R.string.remote_control_hint),
+    ).joinToString(separator = "\n")
+
     private fun aboutText(): String {
         val packageInfo = activity.packageManager.getPackageInfo(activity.packageName, 0)
         return listOf(
@@ -239,14 +249,15 @@ class SettingsPanelController(
     private fun valueMaxIndex(): Int = when (selectedItem()) {
         Item.VIDEO_ENHANCEMENT -> VideoEnhancement.entries.lastIndex
         Item.CHANNEL_SWITCH_REVERSE -> 1
-        Item.CHECK_UPDATE, Item.ABOUT -> 0
+        Item.CHECK_UPDATE, Item.REMOTE_CONTROL, Item.ABOUT -> 0
     }
 
     private fun selectedItem(): Item = availableItems.getOrElse(categoryAdapter.selectedIndex) {
         Item.VIDEO_ENHANCEMENT
     }
 
-    private fun Item.hasSelectableValues(): Boolean = this != Item.ABOUT
+    private fun Item.hasSelectableValues(): Boolean =
+        this != Item.REMOTE_CONTROL && this != Item.ABOUT
 
     private fun activeColumn(): PanelCoordinator.SettingsColumn = panelCoordinator.settingsColumn()
 

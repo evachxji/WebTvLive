@@ -25,6 +25,9 @@ object AppPreferences {
     // 触屏左半屏滑动记住的应用内亮度。
     const val KEY_BRIGHTNESS = "playback_brightness"
 
+    // 局域网控制六位配对码；只在私有偏好中保存，不写入日志或接口响应。
+    const val KEY_REMOTE_CONTROL_TOKEN = "remote_control_token"
+
     fun of(context: Context): SharedPreferences =
         context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
 }

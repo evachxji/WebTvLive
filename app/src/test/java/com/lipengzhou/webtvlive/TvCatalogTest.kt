@@ -31,4 +31,26 @@ class TvCatalogTest {
         assertTrue(index in TvCatalog.flatChannels.indices)
         assertEquals("CCTV-9 纪录", TvCatalog.flatChannels[index].name)
     }
+
+    @Test
+    fun remoteCctvIds_matchAutoPlayContract() {
+        val expected = listOf(
+            "cctv1", "cctv2", "cctv3", "cctv4", "cctv5", "cctv5plus",
+            "cctv6", "cctv7", "cctv8", "cctv9", "cctv10", "cctv11",
+            "cctv12", "cctv13", "cctv14", "cctv15", "cctv16", "cctv17",
+        )
+
+        assertEquals(expected, TvCatalog.remoteChannels.map { it.remoteId })
+        assertEquals(expected.size, TvCatalog.remoteChannels.map { it.remoteId }.toSet().size)
+        expected.forEachIndexed { index, id ->
+            assertEquals(TvCatalog.remoteChannels[index], TvCatalog.flatChannels[TvCatalog.indexOfRemoteId(id)])
+        }
+    }
+
+    @Test
+    fun indexOfRemoteId_rejectsUnknownAndNonRemoteChannels() {
+        assertEquals(-1, TvCatalog.indexOfRemoteId("cctv16_4k"))
+        assertEquals(-1, TvCatalog.indexOfRemoteId("cgtn"))
+        assertEquals(-1, TvCatalog.indexOfRemoteId(""))
+    }
 }

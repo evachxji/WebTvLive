@@ -24,6 +24,8 @@ class PlaybackController(
     private val binding: ActivityMainBinding,
     private val videoEnhancement: () -> VideoEnhancement,
     private val onPlaybackStarted: () -> Unit,
+    private val onRemotePlaybackReady: (Int) -> Unit = {},
+    private val onRemotePlaybackFailed: (String) -> Unit = {},
 ) {
     private lateinit var browserEngine: BrowserEngine
     private var browserEngineGeneration = 0L
@@ -53,9 +55,11 @@ class PlaybackController(
     }
 
     /** 构建换台状态机并创建首个内核；[startedAt] 是 Activity 创建时刻，用于启动耗时统计。 */
-    fun start(startedAt: Long) {
+    fun start(startedAt: Long, requestedChannelIndex: Int? = null) {
         activityStartedAt = startedAt
-        val restoredChannelIndex = restoreLastSuccessfulChannelIndex()
+        val restoredChannelIndex = requestedChannelIndex
+            ?.takeIf { it in TvCatalog.flatChannels.indices }
+            ?: restoreLastSuccessfulChannelIndex()
         playbackCoordinator = PlaybackCoordinator(
             channelCount = TvCatalog.flatChannels.size,
             initialChannelIndex = restoredChannelIndex,
@@ -80,8 +84,9 @@ class PlaybackController(
     }
 
     /** 侧边菜单选台：与当前台不同才真正切换加载。 */
-    fun selectChannel(flatIndex: Int) {
-        if (flatIndex != currentChannelIndex) {
+    fun selectChannel(flatIndex: Int, forceReload: Boolean = false) {
+        if (flatIndex !in TvCatalog.flatChannels.indices) return
+        if (forceReload || flatIndex != currentChannelIndex) {
             playbackCoordinator.selectChannel(flatIndex)
             loadCurrentChannel()
         }
@@ -202,6 +207,7 @@ class PlaybackController(
             saveSuccessfulChannelIndex(ready.channelIndex)
             binding.loadingText.visibility = View.GONE
             onPlaybackStarted()
+            onRemotePlaybackReady(ready.channelIndex)
             Log.i(
                 TAG,
                 "Playback ready; loading overlay hidden: request=$requestId, " +
@@ -305,6 +311,7 @@ class PlaybackController(
         binding.loadingText.visibility = View.VISIBLE
         Toast.makeText(activity, R.string.channel_timeout_manual, Toast.LENGTH_LONG).show()
         Log.e(TAG, "Automatic playback recovery exhausted; waiting for manual channel switch")
+        onRemotePlaybackFailed(activity.getString(R.string.channel_timeout_manual))
     }
     // endregion
 

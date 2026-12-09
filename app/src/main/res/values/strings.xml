@@ -47,4 +47,11 @@
     <string name="program_guide_empty">今日暂无节目</string>
     <string name="program_guide_failed">节目单加载失败</string>
     <string name="program_guide_replay_unsupported">暂不支持回看</string>
+    <string name="setting_remote_control">局域网控制</string>
+    <string name="remote_control_notification_channel">局域网控制</string>
+    <string name="remote_control_notification_title">看电视控制服务已开启</string>
+    <string name="remote_control_notification_text">监听端口 %1$d，仅供同一网络内的 auto-play 使用</string>
+    <string name="remote_control_port">控制端口：%1$d</string>
+    <string name="remote_control_token">六位配对码：%1$s</string>
+    <string name="remote_control_hint">手机与投影需连接同一网络；六位配对码仅用于 auto-play 配对，请勿分享。</string>
 </resources>
